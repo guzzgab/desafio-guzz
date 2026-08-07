@@ -29,6 +29,8 @@ dependencies {
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+implementation 'org.springframework.boot:spring-boot-starter-validation'
+
 // Integration tests require live infrastructure (e.g. `make db-up`) and are intentionally
 // kept out of `test`/`check` so the default build stays infra-free and gate-friendly.
 sourceSets {

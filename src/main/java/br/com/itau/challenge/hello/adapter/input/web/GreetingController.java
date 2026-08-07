@@ -11,6 +11,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class GreetingController {
 
+	// Expõe endpoint GET /hello?name=X
+	// Regras:
+	// - valida nome (não pode ser vazio)
+	// - GetGreetingUseCase retorna Greeting (mensagem já formatada)
+	// - retorna JSON {"message": "Hello, X!"}
 	private final GetGreetingUseCase getGreetingUseCase;
 
 	public GreetingController(GetGreetingUseCase getGreetingUseCase) {

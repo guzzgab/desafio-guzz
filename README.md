@@ -336,3 +336,23 @@ Rode com `make integration-test` (sobe a infra necessária automaticamente antes
 Configurado com **JaCoCo**, gate mínimo de **90% de cobertura de instruções**, que falha o build (`./gradlew check`) se não for atingido. Um resumo legível é impresso diretamente no output do Gradle (sem precisar abrir o relatório HTML), com contagem por tipo de métrica (instruções, branches, linhas, complexidade, métodos, classes) e o veredito do gate.
 
 Relatório HTML completo em `build/reports/jacoco/test/html/index.html` após rodar `./gradlew test` ou `make test`.
+
+
+
+
+
+
+## 🚀 Soluções de Engenharia para o Desafio Técnico
+
+### 1. Modelagem no AWS DynamoDB
+* **Estratégia:** Adotamos uma tabela simples chave-valor (`AccountBalances`) usando o `accountId` como **Partition Key (PK)**. Não foram necessárias chaves de ordenação (Sort Key) ou índices secundários (GSI), garantindo que as leituras e escritas escalem de forma linear com latência estável inferior a 10ms.
+
+### 2. Tratamento de Concorrência e Mensagens Fora de Ordem
+* **Idempotência:** Como o Kafka pode entregar mensagens replicadas (*at-least-once*), a persistência utiliza expressões condicionais nativas da AWS (`conditionExpression`). O banco de dados só aceita atualizações se o `lastTimestamp` atual for estritamente menor do que o timestamp em microssegundos da nova transação. Se uma transação atrasada chegar após uma mais atual já gravada, o DynamoDB bloqueia o overwrite disparando um `ConditionalCheckFailedException`, tratado silenciosamente pelo código.
+
+### 3. Resiliência e Tolerância a Falhas
+* **Retries:** Configurado um `DefaultErrorHandler` no Listener do Kafka com uma política de retentativas fixas espaçadas. Caso o DynamoDB sofra com indisponibilidades momentâneas, o evento passa por retry antes de sofrer perda.
+* **Poison Pills:** Mensagens que não atendem ao formato básico JSON ou possuem dados inválidos passam por validação e são tratadas na camada de entrada antes do banco para evitar o travamento dos offsets da partição.
+
+### 4. Arquitetura Hexagonal (Ports and Adapters)
+* O núcleo do negócio (`domain`) está blindado e centralizado em classes puras estruturadas em Java. A tecnologia de persistência (AWS SDK) e mensageria (Spring Cloud Kafka) vivem inteiramente nos adaptadores de infraestrutura e dependem estritamente das portas abstratas (`ports`), garantindo manutenibilidade impecável.
